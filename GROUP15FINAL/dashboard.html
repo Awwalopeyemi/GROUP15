@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group 15 | Cyber Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .fade-slide { animation: fadeSlideDown 0.5s ease forwards; }
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      border-radius: 12px;
+    }
+    .small { font-size: 0.85rem; }
+  </style>
+</head>
+<body class="bg-[#111827] text-[#D1D5DB]">
+  <div class="flex min-h-screen">
+    <aside class="w-72 bg-[#1F2937] p-6 space-y-6">
+      <h2 class="text-3xl font-bold text-cyan-400 mb-6">🛡️ Group 15</h2>
+      <nav class="space-y-4 text-base">
+        <a href="#logs" class="block hover:text-cyan-400">📜 Login Logs</a>
+        <a href="#charts" class="block hover:text-cyan-400">📊 Charts</a>
+        <a href="#blacklist" class="block hover:text-cyan-400">🚫 Blacklist</a>
+        <a href="#export" class="block hover:text-cyan-400">⬇️ Export</a>
+        <a href="#simulator" class="block hover:text-cyan-400">🧪 Simulator</a>
+        <a href="#filter" class="block hover:text-cyan-400">🔍 Filters</a>
+        <a href="#manualblock" class="block hover:text-cyan-400">🛠️ Manual Block</a>
+        <a href="#notifications" class="block hover:text-cyan-400">🔔 Notifications</a>
+        <a href="/logout" class="block text-yellow-400 mt-6">🚪 Logout</a>
+        <a href="/" class="block text-red-500 mt-2">⏎ Back to Login</a>
+      </nav>
+    </aside>
+    <main class="flex-1 p-10 space-y-12 bg-[#0F172A]">
+      <div id="liveAlerts" class="fade-slide text-center text-sm"></div>
+
+      <section id="logs" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">📜 Real-Time Login Logs</h3>
+        <div class="flex items-center justify-between mb-4">
+          <div class="small text-gray-300">Showing latest activity; simulated logs if API not available.</div>
+          <div class="flex items-center space-x-3">
+            <label class="small text-gray-300">Use Decoy</label>
+            <input id="toggleDecoy" type="checkbox" class="h-5 w-5" />
+          </div>
+        </div>
+        <div id="logTable" class="overflow-x-auto text-sm"></div>
+      </section>
+
+      <section id="charts" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">📊 Login Activity</h3>
+        <canvas id="loginChart" class="rounded bg-[#1E293B] h-[300px] mb-8"></canvas>
+
+        <h3 class="text-xl font-semibold text-red-400 mb-4">🚨 Brute Force Attack Attempts</h3>
+        <canvas id="bruteforceChart" class="rounded bg-[#1E293B] h-[300px]"></canvas>
+      </section>
+
+      <section id="filter" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">🔍 Filter Logs</h3>
+        <input id="searchBox" type="text" placeholder="Search logs by IP, user, location, status..." class="w-full p-3 bg-[#1E293B] text-white rounded shadow-inner outline-none" />
+      </section>
+
+      <section id="manualblock" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">🛠️ Manually Block IP</h3>
+        <form method="POST" action="/manual_block" class="flex space-x-4">
+          <input name="ip" type="text" placeholder="IP address to block" class="flex-1 p-3 rounded bg-[#1E293B] text-white" required />
+          <button class="bg-red-600 hover:bg-red-700 px-6 py-3 rounded text-white">Block IP</button>
+        </form>
+      </section>
+
+      <section id="blacklist" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">🚫 Blocked IPs</h3>
+        <ul id="blacklistData" class="text-sm space-y-2"></ul>
+      </section>
+
+      <section id="export" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">⬇️ Export Logs</h3>
+        <div class="space-x-4">
+          <a href="/download/json" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">Download JSON</a>
+          <a href="/download/csv" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded">Download CSV</a>
+        </div>
+      </section>
+
+      <section id="simulator" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">🧪 Attack Simulator</h3>
+        <pre class="bg-[#1E293B] p-4 text-green-400 text-xs rounded overflow-x-auto">python bruteforce_sim.py --target http://localhost:5000/login --user admin --wordlist wordlist.txt</pre>
+      </section>
+
+      <section id="notifications" class="glass p-6">
+        <h3 class="text-2xl font-semibold text-cyan-400 mb-4">🔔 Notifications</h3>
+        <a href="/settings/toggle-alerts" class="bg-yellow-400 text-black px-4 py-2 rounded hover:bg-yellow-500">Toggle Desktop Alerts</a>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // Toggle this to force decoy mode on initial load (true = decoy used immediately)
+    let USE_DECOY_LOGS = false;
+
+    // ---------- Utilities ----------
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+    function randomChoice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function nowTimestamp() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const dd = String(d.getDate()).padStart(2,'0');
+      const hh = String(d.getHours()).padStart(2,'0');
+      const min = String(d.getMinutes()).padStart(2,'0');
+      const sec = String(d.getSeconds()).padStart(2,'0');
+      return `${yyyy}-${mm}-${dd} ${hh}:${min}:${sec}`;
+    }
+
+    // ---------- Decoy Log Generator ----------
+    const userNames = ['admin','root','test','guest','support','john','mary','service','api','backup'];
+    const locations = ['Lagos, NG','Abuja, NG','Accra, GH','Lome, TG','Kano, NG','Port Harcourt, NG','Remote','Unknown'];
+    function fakeIP() {
+      return `${randomInt(10,200)}.${randomInt(0,255)}.${randomInt(0,255)}.${randomInt(0,255)}`;
+    }
+
+    function generateDecoyLog() {
+      // bias: more failed attempts (bruteforce vibe)
+      const failChance = 0.75; // 75% failed attempts
+      const success = Math.random() > failChance;
+      return {
+        ip: fakeIP(),
+        username: randomChoice(userNames),
+        success,
+        timestamp: nowTimestamp(),
+        location: Math.random() < 0.6 ? randomChoice(locations) : '',
+      };
+    }
+
+    // keep a short circular buffer of logs for UI
+    const DECoy_BUFFER_SIZE = 80;
+    const decoyLogs = [];
+
+    function seedDecoyLogs() {
+      decoyLogs.length = 0;
+      const start = 25 + randomInt(0, 30);
+      for (let i = 0; i < start; i++) decoyLogs.push(generateDecoyLog());
+    }
+
+    // ---------- Chart state for Login Activity ----------
+    let loginChart = null;
+    let loginState = { labels: [], successData: [], failData: [] };
+
+    function initLoginStateFromLogs(logs) {
+      // Build hourly buckets for last 12 intervals (or from logs)
+      const now = new Date();
+      loginState.labels = [];
+      loginState.successData = [];
+      loginState.failData = [];
+      // use 12 buckets (hours) but we will show minutes/hours depending on logs' timestamps
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 60 * 60 * 1000);
+        const label = d.getHours().toString().padStart(2,'0') + ':00';
+        loginState.labels.push(label);
+        loginState.successData.push(0);
+        loginState.failData.push(0);
+      }
+      // populate counts from logs if provided
+      logs.forEach(log => {
+        const hour = (log.timestamp || '').split(' ')[1] || '00:00:00';
+        const hh = hour.slice(0,2) + ':00';
+        const idx = loginState.labels.indexOf(hh);
+        const lastIdx = loginState.labels.length - 1;
+        const target = idx >= 0 ? idx : lastIdx;
+        if (log.success) loginState.successData[target]++;
+        else loginState.failData[target]++;
+      });
+    }
+
+    function renderLoginChart() {
+      const ctx = document.getElementById("loginChart");
+      if (loginChart) loginChart.destroy();
+      loginChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: loginState.labels,
+          datasets: [
+            { label: '✅ Success', data: loginState.successData, borderColor: '#2ECC71', backgroundColor: 'rgba(46,204,113,0.08)', fill: true, tension: 0.3 },
+            { label: '❌ Failed', data: loginState.failData, borderColor: '#E74C3C', backgroundColor: 'rgba(231,76,60,0.08)', fill: true, tension: 0.3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          animation: { duration: 500 },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    // small function to nudge the login state (simulate incoming events)
+    function updateLoginStateWithDecoy() {
+      // either shift timeline or tweak last bucket
+      const now = new Date();
+      const latestLabel = now.getHours().toString().padStart(2,'0') + ':00';
+      // 50% chance to shift forward, otherwise tweak last bucket
+      if (Math.random() < 0.5) {
+        loginState.labels.shift();
+        loginState.labels.push(latestLabel);
+        // push new counts based on recent decoy logs
+        // compute few random events to populate new bucket
+        let succ = 0, fail = 0;
+        const events = randomInt(2, 12); // number of events in the new hour slot
+        for (let i = 0; i < events; i++) {
+          if (Math.random() > 0.75) succ++; else fail++;
+        }
+        loginState.successData.shift(); loginState.successData.push(succ);
+        loginState.failData.shift(); loginState.failData.push(fail);
+      } else {
+        // tweak last bucket
+        const idx = loginState.successData.length - 1;
+        const addSucc = Math.random() > 0.85 ? randomInt(1,5) : randomInt(0,2);
+        const addFail = Math.random() > 0.4 ? randomInt(0,6) : randomInt(0,2);
+        loginState.successData[idx] = Math.max(0, loginState.successData[idx] + addSucc);
+        loginState.failData[idx] = Math.max(0, loginState.failData[idx] + addFail);
+      }
+      if (loginChart) {
+        loginChart.data.labels = loginState.labels;
+        loginChart.data.datasets[0].data = loginState.successData;
+        loginChart.data.datasets[1].data = loginState.failData;
+        loginChart.update();
+      }
+    }
+
+    // ---------- Real API wrappers (fallback to decoy) ----------
+    async function tryFetchLogs() {
+      try {
+        const res = await fetch('/api/logs', { cache: 'no-store' });
+        if (!res.ok) throw new Error('no-api');
+        const logs = await res.json();
+        return logs;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function fetchLogs() {
+      const query = document.getElementById("searchBox").value.toLowerCase();
+      const container = document.getElementById("logTable");
+
+      if (USE_DECOY_LOGS) {
+        // use decoy buffer
+        // add a few new decoy logs each fetch to keep activity fresh
+        const newCount = randomInt(1, 4);
+        for (let i = 0; i < newCount; i++) {
+          decoyLogs.push(generateDecoyLog());
+          if (decoyLogs.length > DECoy_BUFFER_SIZE) decoyLogs.shift();
+        }
+        const logs = decoyLogs.slice().reverse().filter(log =>
+          log.ip.toLowerCase().includes(query) ||
+          log.username.toLowerCase().includes(query) ||
+          (log.success ? 'success' : 'failed').includes(query) ||
+          (log.location || '').toLowerCase().includes(query)
+        );
+
+        container.innerHTML = buildLogsTableHTML(logs);
+      } else {
+        const real = await tryFetchLogs();
+        if (real && Array.isArray(real)) {
+          // use real logs
+          const logs = real.slice().reverse().filter(log =>
+            log.ip.toLowerCase().includes(query) ||
+            log.username.toLowerCase().includes(query) ||
+            (log.success ? 'success' : 'failed').includes(query) ||
+            (log.location || '').toLowerCase().includes(query)
+          );
+          container.innerHTML = buildLogsTableHTML(logs);
+        } else {
+          // fallback to decoy
+          USE_DECOY_LOGS = true; // flip to decoy if API not available
+          document.getElementById("toggleDecoy").checked = true;
+          fetchLogs(); // recall to render decoy now
+        }
+      }
+    }
+
+    function buildLogsTableHTML(logs) {
+      return `
+        <table class="table-auto w-full text-left">
+          <thead><tr class="bg-[#29313A]">
+            <th class="px-4 py-2">IP</th>
+            <th class="px-4 py-2">User</th>
+            <th class="px-4 py-2">Status</th>
+            <th class="px-4 py-2">Time</th>
+            <th class="px-4 py-2">Location</th>
+            <th class="px-4 py-2">Action</th>
+          </tr></thead>
+          <tbody>
+            ${logs.map(log => `
+              <tr class="border-t border-gray-700">
+                <td class="px-4 py-2">${log.ip}</td>
+                <td class="px-4 py-2">${log.username}</td>
+                <td class="px-4 py-2 ${log.success ? 'text-green-400' : 'text-red-400'}">${log.success ? '✅ Success' : '❌ Failed'}</td>
+                <td class="px-4 py-2">${log.timestamp}</td>
+                <td class="px-4 py-2">${log.location || 'N/A'}</td>
+                <td class="px-4 py-2">
+                  <form method="POST" action="/unblock_ip">
+                    <input type="hidden" name="ip" value="${log.ip}" />
+                    <button class="text-xs px-3 py-1 bg-blue-600 rounded hover:bg-blue-700">Unblock</button>
+                  </form>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+
+    // ---------- Bruteforce decoy (existing logic) ----------
+    let bruteforceChart = null;
+    const bfState = { labels: [], data: [] };
+
+    function initBruteforceState() {
+      const now = new Date();
+      bfState.labels = [];
+      bfState.data = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getTime() - i * 60 * 60 * 1000);
+        const hh = d.getHours().toString().padStart(2, '0') + ":00";
+        bfState.labels.push(hh);
+        bfState.data.push(Math.floor(5 + Math.random() * 20));
+      }
+    }
+
+    function renderBruteforceChart() {
+      const ctx = document.getElementById("bruteforceChart");
+      bruteforceChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: bfState.labels,
+          datasets: [{
+            label: 'Failed Login Attempts (decoy)',
+            data: bfState.data,
+            backgroundColor: bfState.data.map(v => v > 50 ? 'rgba(231,76,60,0.85)' : 'rgba(231,76,60,0.6)'),
+            borderColor: '#E74C3C',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          animation: { duration: 600 },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'Attempts' } },
+            x: { title: { display: true, text: 'Hour' } }
+          },
+          plugins: { legend: { display: false }, tooltip: { enabled: true } }
+        }
+      });
+    }
+
+    function randomSpikeChance() {
+      const r = Math.random();
+      if (r < 0.10) return 'large';
+      if (r < 0.40) return 'small';
+      return 'noise';
+    }
+
+    function updateBruteforceData() {
+      const now = new Date();
+      const latestLabel = now.getHours().toString().padStart(2, '0') + ":00";
+      if (Math.random() < 0.5) {
+        bfState.labels.shift(); bfState.data.shift();
+        bfState.labels.push(latestLabel);
+        const prev = bfState.data[bfState.data.length - 1] || 10;
+        const mode = randomSpikeChance();
+        let newVal = prev;
+        if (mode === 'large') newVal = prev + Math.floor(20 + Math.random() * 60);
+        else if (mode === 'small') newVal = prev + Math.floor(5 + Math.random() * 20);
+        else newVal = Math.max(0, prev + Math.floor(-3 + Math.random() * 7));
+        newVal = Math.min(newVal, 200);
+        bfState.data.push(newVal);
+      } else {
+        const idx = bfState.data.length - 1;
+        const mode = randomSpikeChance();
+        let delta = 0;
+        if (mode === 'large') delta = Math.floor(10 + Math.random() * 40);
+        else if (mode === 'small') delta = Math.floor(2 + Math.random() * 10);
+        else delta = Math.floor(-2 + Math.random() * 5);
+        bfState.data[idx] = Math.max(0, Math.min(200, bfState.data[idx] + delta));
+      }
+      if (bruteforceChart) {
+        bruteforceChart.data.labels = bfState.labels;
+        bruteforceChart.data.datasets[0].data = bfState.data;
+        bruteforceChart.data.datasets[0].backgroundColor = bfState.data.map(v => v > 50 ? 'rgba(231,76,60,0.85)' : 'rgba(231,76,60,0.6)');
+        bruteforceChart.update();
+      }
+    }
+
+    // ---------- Blacklist & Alerts (unchanged) ----------
+    async function fetchBlacklist() {
+      try {
+        const res = await fetch('/api/blacklist');
+        if (!res.ok) throw new Error('no-blacklist-api');
+        const ips = await res.json();
+        const ul = document.getElementById("blacklistData");
+        ul.innerHTML = ips.map(item => `<li>🛑 ${item.ip} (until ${item.time})</li>`).join('');
+      } catch (e) {
+        // fallback: empty
+        document.getElementById("blacklistData").innerHTML = '<li class="text-gray-400 small">No blacklist data available</li>';
+      }
+    }
+
+    async function checkAlerts() {
+      try {
+        const res = await fetch('/api/alerts');
+        if (res.ok) {
+          const alert = await res.text();
+          document.getElementById("liveAlerts").innerHTML = alert;
+        } else {
+          document.getElementById("liveAlerts").innerHTML = '';
+        }
+      } catch (e) {
+        // ignore for demo
+      }
+    }
+
+    // ---------- Initialization & intervals ----------
+    window.addEventListener('load', async () => {
+      // wire decoy toggle
+      const toggle = document.getElementById('toggleDecoy');
+      toggle.checked = USE_DECOY_LOGS;
+      toggle.addEventListener('change', () => {
+        USE_DECOY_LOGS = toggle.checked;
+      });
+
+      seedDecoyLogs();
+      initBruteforceState();
+
+      // try to load real logs; if not available, use decoy
+      const real = await tryFetchLogs();
+      if (real && Array.isArray(real) && real.length > 0 && !USE_DECOY_LOGS) {
+        // initialize from real logs
+        initLoginStateFromLogs(real);
+      } else {
+        // decoy
+        USE_DECOY_LOGS = true;
+        document.getElementById("toggleDecoy").checked = true;
+        initLoginStateFromLogs(decoyLogs);
+      }
+
+      renderLoginChart();
+      renderBruteforceChart();
+
+      // regular updates:
+      setInterval(async () => {
+        // update logs (decoy or real)
+        await fetchLogs();
+      }, 3000); // update UI every 3s
+
+      // update login chart with decoy behavior if decoy active
+      setInterval(() => {
+        if (USE_DECOY_LOGS) {
+          // mutate decoy logs a bit
+          // insert a few decoy events into buffer occasionally
+          if (Math.random() < 0.7) {
+            const add = randomInt(1, 4);
+            for (let i = 0; i < add; i++) {
+              decoyLogs.push(generateDecoyLog());
+              if (decoyLogs.length > DECoy_BUFFER_SIZE) decoyLogs.shift();
+            }
+          }
+          updateLoginStateWithDecoy();
+        } else {
+          // if using real logs, try to re-sync chart from API occasionally
+          (async () => {
+            const real2 = await tryFetchLogs();
+            if (real2 && Array.isArray(real2)) {
+              initLoginStateFromLogs(real2);
+              if (loginChart) {
+                loginChart.data.labels = loginState.labels;
+                loginChart.data.datasets[0].data = loginState.successData;
+                loginChart.data.datasets[1].data = loginState.failData;
+                loginChart.update();
+              }
+            }
+          })();
+        }
+      }, 3000);
+
+      // bruteforce updates
+      setInterval(updateBruteforceData, 3000);
+      setInterval(() => { if (Math.random() < 0.5) updateBruteforceData(); }, 1500);
+
+      // other periodic refreshes
+      setInterval(fetchBlacklist, 10000);
+      setInterval(checkAlerts, 4000);
+    });
+
+    // wire search input
+    document.getElementById("searchBox").addEventListener("input", fetchLogs);
+
+    // initial render to avoid blank while load happens (seed)
+    seedDecoyLogs();
+    initLoginStateFromLogs(decoyLogs);
+    renderLoginChart();
+    initBruteforceState();
+    renderBruteforceChart();
+  </script>
+</body>
+</html>
